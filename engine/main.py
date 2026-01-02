@@ -1,12 +1,15 @@
 ﻿from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI(title="FORMANT Engine", version="0.1.0")
+from engine.config import settings
+from engine.api.voices import router as voices_router
 
-# Dev-only CORS (Tauri dev server hits the API)
+app = FastAPI(title="FORMANT Engine", version=settings.engine_version)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=allow_origins=["*"]
+,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -18,9 +21,12 @@ def health():
 
 @app.get("/system/info")
 def system_info():
-    # Keep this minimal for now; later we’ll add GPU detection + versions
     return {
-        "app": "FORMANT",
-        "engine_version": "0.1.0",
+        "app": settings.app_name,
+        "engine_version": settings.engine_version,
         "status": "running",
+        "data_dir": str(settings.data_dir),
+        "projects_dir": str(settings.resolved_projects_dir),
     }
+
+app.include_router(voices_router)
